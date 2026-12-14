@@ -4,6 +4,8 @@ import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
 
+MODEL_BASE_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+
 class AudioEngine:
     def __init__(self):
         self.kokoro = None
@@ -12,22 +14,16 @@ class AudioEngine:
         if self.kokoro is not None:
             return
         
-        model_filename = "kokoro-v0_19.onnx"
-        voices_filename = "voices.bin"
+        model_filename = "kokoro-v1.0.onnx"
+        voices_filename = "voices-v1.0.bin"
 
-        if not os.path.exists(model_filename):
-            print("[+] Downloading kokoro-v0_19.onnx from GitHub releases...")
-            urllib.request.urlretrieve(
-                "[https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/kokoro-v0_19.onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/kokoro-v0_19.onnx)",
-                model_filename
-            )
-
-        if not os.path.exists(voices_filename):
-            print("[+] Downloading voices.bin from GitHub releases...")
-            urllib.request.urlretrieve(
-                "[https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/voices.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/voices.bin)",
-                voices_filename
-            )
+        for filename in (model_filename, voices_filename):
+            if os.path.exists(filename):
+                continue
+            print(f"[+] Downloading {filename} from GitHub releases...")
+            # Download to a temp name so an interrupted run never leaves a broken file
+            urllib.request.urlretrieve(f"{MODEL_BASE_URL}/{filename}", filename + ".part")
+            os.replace(filename + ".part", filename)
 
         print("[+] Loading Kokoro ONNX engine...")
         self.kokoro = Kokoro(model_filename, voices_filename)
@@ -51,7 +47,7 @@ class AudioEngine:
             if not text:
                 text = "..."
 
-            samples, sample_rate = self.kokoro.create(text, voice=voice_id, speed=speed, lang="en-us")
+            samples, sample_rate = self.kokoro.create(text, voice=voice_id, speed=speed, lang="en-gb" if voice_id.startswith("b") else "en-us")
             pad_samples = int(sample_rate * (pause_ms / 1000.0))
             padded_audio = np.concatenate([samples, np.zeros(pad_samples, dtype=np.float32)])
 

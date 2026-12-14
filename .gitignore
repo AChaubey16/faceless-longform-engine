@@ -9,3 +9,5 @@ output/
 *.onnx
 *.safetensors
 .DS_Store
+*.bin
+*.part
